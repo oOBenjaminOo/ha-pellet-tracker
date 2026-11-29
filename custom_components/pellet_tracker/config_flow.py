@@ -7,6 +7,7 @@ from homeassistant.helpers import selector
 
 from .const import DOMAIN
 from .settings import RANGES, merged_settings, notification_choices, validate_settings
+from .shared_stock import migrate_reserve, migration_preview
 from .stove import stove_choices
 
 
@@ -121,8 +122,8 @@ class OptionsFlow(config_entries.OptionsFlow):
                     ]
                     if (
                         not ledger
-                        or ledger.journal["events"]
                         or dependents
+                        or self.config_entry.data.get("stock_migration")
                         or (source != "dedicated" and target is None)
                     ):
                         raise ValueError(
@@ -139,6 +140,16 @@ class OptionsFlow(config_entries.OptionsFlow):
                 settings["settings_revision"] = (
                     self.config_entry.options.get("settings_revision", 0) + 1
                 )
+                if changed_source and ledger.journal["events"]:
+                    if target is None:
+                        return self.async_abort(reason="migration_unavailable")
+                    target_ledger = self.hass.data[DOMAIN].get(target.entry_id)
+                    try:
+                        preview = migration_preview(ledger, target_ledger)
+                    except ValueError as err:
+                        return self.async_abort(reason=str(err))
+                    self.migration = (ledger, target_ledger, preview, settings)
+                    return await self.async_step_confirm_stock()
                 if changed_source:
                     data = dict(self.config_entry.data)
                     data["stock_source"] = "" if source == "dedicated" else source
@@ -209,4 +220,50 @@ class OptionsFlow(config_entries.OptionsFlow):
         ] = vol.In(choices)
         return self.async_show_form(
             step_id="init", data_schema=vol.Schema(fields), errors=errors
+        )
+
+    async def async_step_confirm_stock(self, user_input=None):
+        source, target, preview, settings = self.migration
+        errors = {}
+        if user_input is not None:
+            try:
+                await migrate_reserve(
+                    source, target, preview, user_input["opening_stock"], settings
+                )
+            except ValueError as err:
+                reason = str(err)
+                if reason in {
+                    "migration_changed",
+                    "migration_unavailable",
+                    "migration_units",
+                }:
+                    return self.async_abort(reason=reason)
+                errors["base"] = (
+                    "migration_quantity"
+                    if reason == "migration_quantity"
+                    else "invalid_settings"
+                )
+            except OSError:
+                errors["base"] = "invalid_settings"
+            else:
+                return self.async_create_entry(title="", data=settings)
+        a, b = preview[1]
+        combined = round(a + b, 4)
+        return self.async_show_form(
+            step_id="confirm_stock",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("opening_stock", default=combined): vol.All(
+                        vol.Coerce(float), vol.Range(min=0, max=1000000)
+                    )
+                }
+            ),
+            description_placeholders={
+                "source": source.entry.title,
+                "target": target.entry.title,
+                "source_stock": f"{a:g}",
+                "target_stock": f"{b:g}",
+                "combined_stock": f"{combined:g}",
+            },
+            errors=errors,
         )

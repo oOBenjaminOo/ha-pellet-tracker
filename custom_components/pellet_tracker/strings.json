@@ -140,12 +140,25 @@
           "stock_source": "Pellet reserve"
         },
         "data_description": {
-          "stock_source": "A stove with an empty journal can change reserve. A stove with existing records keeps its reserve to preserve history."
+          "stock_source": "Choose the reserve to join. When combining existing reserves, Pellet Tracker asks you to confirm the shared stock."
+        }
+      },
+      "confirm_stock": {
+        "title": "Confirm shared stock",
+        "description": "{source}: {source_stock} bags. {target}: {target_stock} bags. Calculated total: {combined_stock} bags. Confirm the actual bag count in the shared reserve. Each stove keeps its history. If the count differs, shortages come out of the oldest lots and extra bags have an unknown price.",
+        "data": {
+          "opening_stock": "Opening shared stock (bags)"
         }
       }
     },
     "error": {
-      "invalid_settings": "Check the settings and notification destination."
+      "invalid_settings": "Check the settings and notification destination.",
+      "migration_quantity": "Enter a non-negative quantity with up to four decimal places."
+    },
+    "abort": {
+      "migration_unavailable": "This reserve is no longer available for this merge.",
+      "migration_units": "Both reserves must use the same currency and season start month.",
+      "migration_changed": "Stock changed after the form was opened. Reopen the options to review the updated total."
     }
   },
   "selector": {

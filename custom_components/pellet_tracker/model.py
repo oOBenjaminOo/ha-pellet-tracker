@@ -104,6 +104,23 @@ def purchase_price(event):
     return price
 
 
+def consume_lots(lots, quantity):
+    """Consume oldest lots, returning the known cost and unpriced quantity."""
+    cost = unknown = Decimal(0)
+    while quantity:
+        lot = lots[0]
+        taken = min(quantity, lot[0])
+        if lot[1] is None:
+            unknown += taken
+        else:
+            cost += taken * lot[1]
+        quantity -= taken
+        lot[0] -= taken
+        if not lot[0]:
+            lots.popleft()
+    return cost, unknown
+
+
 def calculate(
     events: list[dict],
     today: str,
@@ -130,8 +147,8 @@ def calculate(
             "purchases_complete": True,
         }
     )
-    lots = deque()
-    stock = Decimal(0)
+    stock_lots = defaultdict(deque)
+    balances = defaultdict(Decimal)
     last_clean = None
     since_clean = Decimal(0)
     points = []
@@ -139,13 +156,38 @@ def calculate(
     valuations = {}
     for event in sorted(
         (e for e in events if not e.get("voided")),
-        key=lambda e: (e["date"], e["order"]),
+        key=lambda e: (e["date"], e.get("stock_phase", 0), e["order"]),
     ):
+        if event["kind"] == "stock_migration":
+            source = event["source"]
+            opening = Decimal(event["quantity"])
+            lots = stock_lots[None] = deque(
+                sorted(
+                    (*stock_lots.pop(source, ()), *stock_lots[None]),
+                    key=lambda lot: lot[2],
+                )
+            )
+            combined = balances[None] + balances.pop(source, Decimal(0))
+            difference = opening - combined
+            if difference > 0:
+                lots.append([difference, None, (event["date"], event["order"])])
+            elif difference < 0:
+                consume_lots(lots, -difference)
+            balances[None] = opening
+            inventory_started = True
+            points.append(
+                {"date": event["date"], "stock": float(sum(balances.values()))}
+            )
+            continue
+        scope = event.get("stock_scope")
+        lots = stock_lots[scope]
         own = stove_id is None or event.get("stove_id") == stove_id
         season = event.get("season") or season_for(event["date"], month)
         s = (
             seasons[season]
-            if own or event["kind"] in {"purchase", "adjust"}
+            if own
+            or not event.get("stock_private")
+            and event["kind"] in {"purchase", "adjust"}
             else defaultdict(lambda: Decimal(0))
         )
         kind, qty = event["kind"], Decimal(event["quantity"])
@@ -155,9 +197,9 @@ def calculate(
         if kind in {"purchase", "adjust"}:
             inventory_started = True
         if kind in {"purchase", "adjust"} and qty > 0:
-            lots.append([qty, price])
-            stock += qty
-        if kind == "purchase":
+            lots.append([qty, price, (event["date"], event["order"])])
+            balances[scope] += qty
+        if kind == "purchase" and (own or not event.get("stock_private")):
             s["purchased"] += qty
             if price is None:
                 s["purchase_unpriced"] += qty
@@ -181,22 +223,12 @@ def calculate(
             if event.get("untracked"):
                 unknown = outgoing
             else:
-                if outgoing > stock:
+                if outgoing > balances[scope]:
                     raise ValueError(
                         f"Insufficient stock on {event['date']} ({event['id']})"
                     )
-                stock -= outgoing
-                remaining = outgoing
-                while remaining:
-                    take = min(remaining, lots[0][0])
-                    if lots[0][1] is None:
-                        unknown += take
-                    else:
-                        cost += take * lots[0][1]
-                    remaining -= take
-                    lots[0][0] -= take
-                    if not lots[0][0]:
-                        lots.popleft()
+                balances[scope] -= outgoing
+                cost, unknown = consume_lots(lots, outgoing)
             if kind in {"use", "loss"}:
                 valuations[event["id"]] = (cost, unknown)
                 prefix = "use" if kind == "use" else "loss"
@@ -215,6 +247,7 @@ def calculate(
             raise ValueError("Heating end must belong to its accounting season")
         if kind == "end" and own:
             s["last_end"] = max(s["last_end"] or event["date"], event["date"])
+        stock = sum(balances.values(), Decimal(0))
         if inventory_started and (
             not points or stock != Decimal(str(points[-1]["stock"]))
         ):
@@ -239,8 +272,10 @@ def calculate(
         output[key] = {
             k: float(v) if isinstance(v, Decimal) else v for k, v in s.items()
         }
-    unknown_stock = sum((q for q, p in lots if p is None), Decimal(0))
-    known_value = sum((q * p for q, p in lots if p is not None), Decimal(0))
+    stock = sum(balances.values(), Decimal(0))
+    lots = [lot for queue in stock_lots.values() for lot in queue]
+    unknown_stock = sum((q for q, p, _ in lots if p is None), Decimal(0))
+    known_value = sum((q * p for q, p, _ in lots if p is not None), Decimal(0))
     result = {
         "stock": float(stock),
         "stock_value": None if unknown_stock else float(known_value),
@@ -258,15 +293,19 @@ def calculate(
         "stock_history": points,
         "lots": [
             {"quantity": float(q), "unit_price": None if p is None else str(p)}
-            for q, p in lots
+            for q, p, _ in lots
         ],
     }
     selected = [
         e
         for e in events
-        if stove_id is None
-        or e.get("stove_id") == stove_id
-        or e["kind"] in {"purchase", "adjust"}
+        if e["kind"] != "stock_migration"
+        and (
+            stove_id is None
+            or e.get("stove_id") == stove_id
+            or not e.get("stock_private")
+            and e["kind"] in {"purchase", "adjust"}
+        )
     ]
     result.update(analytics(selected, today, month, window, result, valuations))
     if stove_id is not None:

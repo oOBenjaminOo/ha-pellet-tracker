@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Merge existing stove reserves with a confirmed opening count while preserving each stove’s historical costs and consumption.
+
 - Add optional shared pellet reserves when creating a stove, with common FIFO stock and individual consumption, costs and maintenance.
 - Serialize shared reserve writes and retain archived member journals across reloads.
 

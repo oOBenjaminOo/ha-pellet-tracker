@@ -60,10 +60,11 @@ def load_ledger():
         )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-    return module.Ledger
+        shared_stock = sys.modules["pellet_test.shared_stock"]
+    return module.Ledger, shared_stock
 
 
-Ledger = load_ledger()
+Ledger, shared_stock = load_ledger()
 
 
 class LedgerTransactionTests(unittest.IsolatedAsyncioTestCase):

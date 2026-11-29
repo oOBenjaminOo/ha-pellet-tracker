@@ -13,7 +13,7 @@ from .const import DOMAIN
 from .model import calculate, validate
 from .reports import enrich_summary
 from .settings import merged_settings
-from .shared_stock import reserve_for
+from .shared_stock import reserve_for, reserve_id
 from .stove import stove_status
 
 
@@ -67,9 +67,13 @@ class Ledger(DataUpdateCoordinator):
             [
                 e
                 for e in events
-                if not shared
-                or e["stove_id"] == self.entry.entry_id
-                or e["kind"] in {"purchase", "adjust"}
+                if e["kind"] != "stock_migration"
+                and (
+                    not shared
+                    or e["stove_id"] == self.entry.entry_id
+                    or not e.get("stock_private")
+                    and e["kind"] in {"purchase", "adjust"}
+                )
             ],
             self.settings.get("season_budgets", {}),
             self.entry.data.get("season_month", 7),
@@ -100,6 +104,8 @@ class Ledger(DataUpdateCoordinator):
 
     async def transact(self, operation, payload, revision, actor):
         async with self.lock:
+            if self.reserve and reserve_id(self.entry) != self.reserve.identity:
+                raise ValueError("Reserve is being reloaded. Try again shortly.")
             if revision is not None and revision != self.journal["revision"]:
                 raise ValueError("Journal changed. Refresh before saving.")
             candidate = deepcopy(self.journal)
@@ -261,6 +267,35 @@ class Ledger(DataUpdateCoordinator):
             else:
                 raise ValueError("Unknown journal action")
             if self.reserve:
+                cutoff = max(
+                    (
+                        migration["date"]
+                        for migration in getattr(
+                            self.reserve, "migrations", {}
+                        ).values()
+                    ),
+                    default=None,
+                )
+                previous_events = {
+                    event["id"]: event for event in self.journal["events"]
+                }
+                for event in events:
+                    previous = previous_events.get(event["id"])
+                    if (
+                        cutoff
+                        and event["kind"] in {"purchase", "use", "loss", "adjust"}
+                        and (
+                            (previous is None and event["date"] < cutoff)
+                            or (
+                                previous is not None
+                                and event["date"] != previous["date"]
+                                and min(event["date"], previous["date"]) <= cutoff
+                            )
+                        )
+                    ):
+                        raise ValueError(
+                            f"Stock operation crosses reserve migration on {cutoff}"
+                        )
                 previous_orders = {
                     event["id"]: event.get("stock_order")
                     for event in self.journal["events"]
