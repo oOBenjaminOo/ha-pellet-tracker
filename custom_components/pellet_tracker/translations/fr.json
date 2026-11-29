@@ -136,7 +136,11 @@
           "language": "Langue du suivi",
           "show_sidebar": "Afficher Pellet Tracker dans la barre latérale",
           "stove_control_enabled": "Autoriser la commande depuis la carte",
-          "stove_control_entity": "Switch de commande du poêle"
+          "stove_control_entity": "Switch de commande du poêle",
+          "stock_source": "Réserve de granulés"
+        },
+        "data_description": {
+          "stock_source": "Un poêle dont le journal est vide peut changer de réserve. Un poêle déjà utilisé conserve sa réserve pour préserver l’historique."
         }
       }
     },

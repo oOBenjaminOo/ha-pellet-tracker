@@ -93,9 +93,41 @@ class OptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         current = merged_settings(self.config_entry)
         choices = notification_choices(self.hass)
+        stock_entries = {
+            e.entry_id: e
+            for e in self.hass.config_entries.async_entries(DOMAIN)
+            if not e.data.get("stock_source")
+            and e.entry_id != self.config_entry.entry_id
+        }
+        stock_sources = {
+            "dedicated": "Dedicated stock",
+            **{key: entry.title for key, entry in stock_entries.items()},
+        }
+        current_source = self.config_entry.data.get("stock_source") or "dedicated"
+        stock_sources.setdefault(current_source, current_source)
         errors = {}
         if user_input is not None:
             try:
+                user_input = dict(user_input)
+                source = user_input.pop("stock_source", current_source)
+                changed_source = source != current_source
+                target = stock_entries.get(source)
+                if changed_source:
+                    ledger = self.hass.data[DOMAIN].get(self.config_entry.entry_id)
+                    dependents = [
+                        e
+                        for e in self.hass.config_entries.async_entries(DOMAIN)
+                        if e.data.get("stock_source") == self.config_entry.entry_id
+                    ]
+                    if (
+                        not ledger
+                        or ledger.journal["events"]
+                        or dependents
+                        or (source != "dedicated" and target is None)
+                    ):
+                        raise ValueError(
+                            "Only an empty stove without dependent stoves can change reserve"
+                        )
                 settings = validate_settings(user_input, current, choices)
                 if (
                     settings["stove_control_enabled"]
@@ -107,6 +139,17 @@ class OptionsFlow(config_entries.OptionsFlow):
                 settings["settings_revision"] = (
                     self.config_entry.options.get("settings_revision", 0) + 1
                 )
+                if changed_source:
+                    data = dict(self.config_entry.data)
+                    data["stock_source"] = "" if source == "dedicated" else source
+                    if target:
+                        data.update(
+                            currency=target.data.get("currency", "EUR"),
+                            season_month=target.data.get("season_month", 7),
+                        )
+                    self.hass.config_entries.async_update_entry(
+                        self.config_entry, data=data
+                    )
                 return self.async_create_entry(title="", data=settings)
             except (ValueError, TypeError, OverflowError):
                 errors["base"] = "invalid_settings"
@@ -125,6 +168,18 @@ class OptionsFlow(config_entries.OptionsFlow):
                 current["stove_control_entity"] + " · indisponible",
             )
         fields = {
+            vol.Optional(
+                "stock_source", default=current_source
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[
+                        {"value": key, "label": value}
+                        for key, value in stock_sources.items()
+                    ],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="stock_source",
+                )
+            ),
             vol.Required("show_sidebar", default=current["show_sidebar"]): bool,
             vol.Required("name", default=current["name"]): str,
             vol.Required("language", default=current["language"]): vol.In(

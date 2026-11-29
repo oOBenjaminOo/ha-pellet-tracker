@@ -136,7 +136,11 @@
           "language": "Tracker language",
           "show_sidebar": "Show Pellet Tracker in the sidebar",
           "stove_control_enabled": "Allow stove control from the card",
-          "stove_control_entity": "Stove control switch"
+          "stove_control_entity": "Stove control switch",
+          "stock_source": "Pellet reserve"
+        },
+        "data_description": {
+          "stock_source": "A stove with an empty journal can change reserve. A stove with existing records keeps its reserve to preserve history."
         }
       }
     },
