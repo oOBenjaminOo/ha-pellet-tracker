@@ -21,14 +21,48 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return OptionsFlow()
 
     async def async_step_user(self, user_input=None):
+        sources = {"dedicated": "Dedicated stock"}
+        entries = {
+            entry.entry_id: entry
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+        sources.update(
+            {
+                identity: entry.title
+                for identity, entry in entries.items()
+                if not entry.data.get("stock_source")
+            }
+        )
         if user_input is not None:
             user_input = {**user_input, "season_month": int(user_input["season_month"])}
+            source = user_input.pop("stock_source", "dedicated")
+            if source != "dedicated":
+                target = entries.get(source)
+                if target is None or target.data.get("stock_source"):
+                    return self.async_abort(reason="stock_unavailable")
+                user_input.update(
+                    stock_source=source,
+                    currency=target.data.get("currency", "EUR"),
+                    season_month=target.data.get("season_month", 7),
+                )
             return self.async_create_entry(title=user_input["name"], data=user_input)
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
                     vol.Required("name", default="Poêle"): str,
+                    vol.Required(
+                        "stock_source", default="dedicated"
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[
+                                {"value": key, "label": label}
+                                for key, label in sources.items()
+                            ],
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                            translation_key="stock_source",
+                        )
+                    ),
                     vol.Required("language", default="fr"): vol.In(
                         {"fr": "Français", "en": "English"}
                     ),

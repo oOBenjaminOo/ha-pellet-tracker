@@ -182,3 +182,9 @@ La CI vérifie les tests Python/Node, Ruff, Prettier, hassfest et HACS.
 L’inclusion HACS reste soumise à une demande et une revue séparées, après validation.
 
 Licence [MIT](LICENSE). Les illustrations ne représentent aucune affiliation à un fabricant.
+
+## Réserve partagée (branche de développement)
+
+Lors de l’ajout d’un poêle, choisissez une réserve dédiée ou celle d’un poêle existant. La devise et le début de saison sont repris depuis cette réserve. Chaque réapprovisionnement est saisi une seule fois, depuis le poêle de votre choix. Tous les poêles affichent le même stock et une autonomie calculée sur leur consommation cumulée. Les consommations, coûts FIFO consommés et nettoyages restent propres à chaque poêle. Les dépenses d’achat et statistiques fournisseurs concernent la réserve commune.
+
+Les poêles déjà configurés conservent leur réserve. Le rattachement est choisi à la création d’un nouveau poêle. Les journaux des membres sont conservés, y compris après le retrait d’un poêle, afin de préserver le stock commun. Les sauvegardes Home Assistant incluent les journaux et leur rattachement. Les exports JSON individuels restent des exports du journal du poêle sélectionné et doivent être conservés pour chaque membre.

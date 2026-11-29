@@ -11,9 +11,16 @@
           "season_month": "Premier mois de la saison",
           "low_stock": "Seuil de stock faible (sacs)",
           "cleaning_bags": "Rappel nettoyage après (sacs)",
-          "language": "Langue du suivi"
+          "language": "Langue du suivi",
+          "stock_source": "Réserve de granulés"
+        },
+        "data_description": {
+          "stock_source": "Choisissez une réserve dédiée ou celle d’un poêle existant. Pour une réserve partagée, la devise et le début de saison du poêle choisi sont repris automatiquement. Les consommations et l’entretien restent propres à chaque poêle."
         }
       }
+    },
+    "abort": {
+      "stock_unavailable": "La réserve choisie est indisponible."
     }
   },
   "entity": {
@@ -152,6 +159,11 @@
         "10": "Octobre",
         "11": "Novembre",
         "12": "Décembre"
+      }
+    },
+    "stock_source": {
+      "options": {
+        "dedicated": "Réserve dédiée à ce poêle"
       }
     }
   }

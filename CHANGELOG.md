@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add optional shared pellet reserves when creating a stove, with common FIFO stock and individual consumption, costs and maintenance.
+- Serialize shared reserve writes and retain archived member journals across reloads.
+
 ## 1.1.0
 
 - Remove trailing zeros from bag counts and round displayed autonomy down to whole days.

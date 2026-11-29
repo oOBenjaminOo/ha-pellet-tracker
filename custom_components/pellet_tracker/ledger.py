@@ -13,6 +13,7 @@ from .const import DOMAIN
 from .model import calculate, validate
 from .reports import enrich_summary
 from .settings import merged_settings
+from .shared_stock import reserve_for
 from .stove import stove_status
 
 
@@ -31,6 +32,7 @@ class Ledger(DataUpdateCoordinator):
         self.journal = {"revision": 0, "events": [], "audit": []}
         self.lock = asyncio.Lock()
         self.notifier = None
+        self.reserve = None
 
     @property
     def settings(self):
@@ -42,25 +44,54 @@ class Ledger(DataUpdateCoordinator):
 
     def snapshot(self, journal=None):
         journal = self.journal if journal is None else journal
+        events = (
+            self.reserve.events(self.entry.entry_id, journal)
+            if self.reserve
+            else journal["events"]
+        )
+        shared = self.reserve is not None and len(self.reserve.journals) > 1
         summary = calculate(
-            journal["events"],
+            events,
             self.today,
             self.entry.data.get("season_month", 7),
             self.settings["estimate_window"],
+            self.entry.entry_id if shared else None,
+        )
+        summary["shared_stock"] = shared
+        summary["stock_source"] = (
+            self.reserve.identity if shared else self.entry.entry_id
         )
         summary["stove_status"] = stove_status(self.hass, self.settings)
         return enrich_summary(
             summary,
-            journal["events"],
+            [
+                e
+                for e in events
+                if not shared
+                or e["stove_id"] == self.entry.entry_id
+                or e["kind"] in {"purchase", "adjust"}
+            ],
             self.settings.get("season_budgets", {}),
             self.entry.data.get("season_month", 7),
         )
 
     async def async_load(self):
-        saved = await self.store.async_load()
+        if self.hass is not None:
+            self.reserve = await reserve_for(self.hass, self.entry)
+            self.lock = self.reserve.lock
+            self.reserve.ledgers[self.entry.entry_id] = self
+        saved = (
+            self.reserve.journals[self.entry.entry_id]
+            if self.reserve
+            else await self.store.async_load()
+        )
         if saved is not None:
             self.journal = saved
         self.async_set_updated_data(self.snapshot())
+        if self.reserve:
+            for peer in self.reserve.ledgers.values():
+                if peer is not self:
+                    peer.async_set_updated_data(peer.snapshot())
 
     async def async_refresh_date(self, _now):
         self.async_set_updated_data(self.snapshot())
@@ -141,6 +172,8 @@ class Ledger(DataUpdateCoordinator):
                     if event is None:
                         raise ValueError("Operation not found")
                     identity = {"id": event["id"], "order": event["order"]}
+                    if "stock_order" in event:
+                        identity["stock_order"] = event["stock_order"]
                     event.clear()
                     event.update({**normalized, **identity})
                 else:
@@ -227,6 +260,30 @@ class Ledger(DataUpdateCoordinator):
                     known.add(identifier)
             else:
                 raise ValueError("Unknown journal action")
+            if self.reserve:
+                previous_orders = {
+                    event["id"]: event.get("stock_order")
+                    for event in self.journal["events"]
+                }
+                known_events = self.reserve.events(self.entry.entry_id, self.journal)
+                next_order = (
+                    max((event["order"] for event in known_events), default=-1) + 1
+                )
+                for event in events:
+                    if "stock_order" not in event:
+                        event["stock_order"] = previous_orders.get(event["id"])
+                        if (
+                            event["id"] in previous_orders
+                            and event["stock_order"] is None
+                        ):
+                            event["stock_order"] = next(
+                                item["order"]
+                                for item in known_events
+                                if item["id"] == f"{self.entry.entry_id}:{event['id']}"
+                            )
+                        if event["stock_order"] is None:
+                            event["stock_order"] = next_order
+                            next_order += 1
             calculated = self.snapshot(candidate)
             candidate["revision"] += 1
             previous = {e["id"]: e for e in self.journal["events"]}
@@ -251,7 +308,16 @@ class Ledger(DataUpdateCoordinator):
             )
             await self.store.async_save(candidate)
             self.journal = candidate
-            self.async_set_updated_data(calculated)
+            if self.reserve:
+                self.reserve.journals[self.entry.entry_id] = candidate
+                for peer in self.reserve.ledgers.values():
+                    peer.async_set_updated_data(
+                        calculated if peer is self else peer.snapshot()
+                    )
+                    if peer is not self and peer.notifier:
+                        self.hass.async_create_task(peer.notifier.async_check())
+            else:
+                self.async_set_updated_data(calculated)
         if self.notifier:
             self.hass.async_create_task(self.notifier.async_check())
 

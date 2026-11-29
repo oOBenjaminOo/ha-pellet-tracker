@@ -11,9 +11,16 @@
           "season_month": "Season start month",
           "low_stock": "Low stock threshold (bags)",
           "cleaning_bags": "Cleaning reminder after (bags)",
-          "language": "Tracker language"
+          "language": "Tracker language",
+          "stock_source": "Pellet reserve"
+        },
+        "data_description": {
+          "stock_source": "Choose dedicated stock or an existing stove’s reserve. Shared stock inherits that stove’s currency and season start. Consumption and maintenance remain separate for each stove."
         }
       }
+    },
+    "abort": {
+      "stock_unavailable": "The selected reserve is unavailable."
     }
   },
   "entity": {
@@ -152,6 +159,11 @@
         "10": "October",
         "11": "November",
         "12": "December"
+      }
+    },
+    "stock_source": {
+      "options": {
+        "dedicated": "Dedicated stock for this stove"
       }
     }
   }

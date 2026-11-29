@@ -205,6 +205,8 @@ async def async_unload_entry(hass, entry):
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         ledger = hass.data[DOMAIN].get(entry.entry_id)
         if ledger:
+            if ledger.reserve:
+                ledger.reserve.ledgers.pop(entry.entry_id, None)
             ledger.notifier.closed = True
             if ledger.notifier.cancel_snooze:
                 ledger.notifier.cancel_snooze()

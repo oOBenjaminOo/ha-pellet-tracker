@@ -104,7 +104,13 @@ def purchase_price(event):
     return price
 
 
-def calculate(events: list[dict], today: str, month: int = 7, window: int = 30) -> dict:
+def calculate(
+    events: list[dict],
+    today: str,
+    month: int = 7,
+    window: int = 30,
+    stove_id: str | None = None,
+) -> dict:
     """Replay the journal, preserving unknown prices and rejecting shortages."""
     seasons = defaultdict(
         lambda: {
@@ -135,7 +141,13 @@ def calculate(events: list[dict], today: str, month: int = 7, window: int = 30) 
         (e for e in events if not e.get("voided")),
         key=lambda e: (e["date"], e["order"]),
     ):
-        s = seasons[event.get("season") or season_for(event["date"], month)]
+        own = stove_id is None or event.get("stove_id") == stove_id
+        season = event.get("season") or season_for(event["date"], month)
+        s = (
+            seasons[season]
+            if own or event["kind"] in {"purchase", "adjust"}
+            else defaultdict(lambda: Decimal(0))
+        )
         kind, qty = event["kind"], Decimal(event["quantity"])
         price = purchase_price(event)
         if event.get("purchases_unknown"):
@@ -152,7 +164,7 @@ def calculate(events: list[dict], today: str, month: int = 7, window: int = 30) 
             else:
                 s["spend_known"] += qty * price
                 s["prices"].append(price)
-        if kind == "use":
+        if kind == "use" and own:
             s["used"] += qty
             since_clean += qty
         if kind == "loss":
@@ -190,10 +202,10 @@ def calculate(events: list[dict], today: str, month: int = 7, window: int = 30) 
                 prefix = "use" if kind == "use" else "loss"
                 s["cost_known" if kind == "use" else "loss_cost_known"] += cost
                 s[f"{prefix}_unpriced"] += unknown
-        if kind == "clean":
+        if kind == "clean" and own:
             s["cleanings"] += 1
             last_clean, since_clean = event["date"], Decimal(0)
-        if kind == "start":
+        if kind == "start" and own:
             s["first_start"] = min(s["first_start"] or event["date"], event["date"])
         if (
             kind == "end"
@@ -201,7 +213,7 @@ def calculate(events: list[dict], today: str, month: int = 7, window: int = 30) 
             and event["season"] != season_for(event["date"], month)
         ):
             raise ValueError("Heating end must belong to its accounting season")
-        if kind == "end":
+        if kind == "end" and own:
             s["last_end"] = max(s["last_end"] or event["date"], event["date"])
         if inventory_started and (
             not points or stock != Decimal(str(points[-1]["stock"]))
@@ -249,7 +261,26 @@ def calculate(events: list[dict], today: str, month: int = 7, window: int = 30) 
             for q, p in lots
         ],
     }
-    result.update(analytics(events, today, month, window, result, valuations))
+    selected = [
+        e
+        for e in events
+        if stove_id is None
+        or e.get("stove_id") == stove_id
+        or e["kind"] in {"purchase", "adjust"}
+    ]
+    result.update(analytics(selected, today, month, window, result, valuations))
+    if stove_id is not None:
+        common = calculate(events, today, month, window)
+        for key in (
+            "daily_rate",
+            "autonomy_days",
+            "exhaustion_date",
+            "estimate_window",
+            "estimate_observation_days",
+            "estimate_sample_days",
+            "estimate_status",
+        ):
+            result[key] = common[key]
     return result
 
 

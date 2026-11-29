@@ -204,3 +204,9 @@ validation does not imply approval. User acceptance was granted before the first
 
 Licensed under [MIT](LICENSE). Included stove illustrations are illustrative assets;
 no manufacturer affiliation is implied.
+
+## Shared reserve (development branch)
+
+When adding a stove, choose dedicated stock or an existing stove’s reserve. Currency and season start are inherited from that reserve. Record each purchase once, from any member stove. Stock and autonomy use the combined reserve, while consumption, consumed FIFO costs and maintenance remain individual. Purchase spending and supplier comparisons apply to the common reserve.
+
+Existing stoves keep their reserve. Reserve membership is selected when creating a new stove. Member journals remain archived after stove removal to preserve stock accounting. Home Assistant backups include journals and membership. Individual JSON exports still contain the selected stove’s journal and should be retained for every member.
