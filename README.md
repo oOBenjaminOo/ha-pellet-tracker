@@ -10,7 +10,7 @@ Pellet Tracker is an original custom integration by [@oOBenjaminOo](https://gith
 It works with any pellet stove, including an unconnected stove. No cloud account,
 MQTT broker or manufacturer integration is required to track bags.
 
-**Current version: 1.0.0 - first stable release.** Included in the default HACS
+**Current version: 1.2.0.** Included in the default HACS
 catalog following the merge of [hacs/default#13692](https://github.com/hacs/default/pull/13692).
 This project is independent of Home Assistant and HACS.
 
@@ -205,7 +205,7 @@ validation does not imply approval. User acceptance was granted before the first
 Licensed under [MIT](LICENSE). Included stove illustrations are illustrative assets;
 no manufacturer affiliation is implied.
 
-## Shared reserve (development branch)
+## Shared reserve
 
 When adding a stove, choose dedicated stock or an existing stove’s reserve. Currency and season start are inherited from that reserve. Record each purchase once, from any member stove. Stock and autonomy use the combined reserve, while consumption, consumed FIFO costs and maintenance remain individual. Purchase spending and supplier comparisons apply to the common reserve.
 
