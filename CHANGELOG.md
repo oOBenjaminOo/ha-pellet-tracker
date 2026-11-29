@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- **Shared pellet stock.** When adding a stove, keep a dedicated reserve or select the reserve of an existing stove. Record each delivery once. Stock changes and estimated autonomy are shared, while each stove keeps its own consumption, FIFO consumption costs and maintenance history.
+- **Migrate existing stoves.** In Pellet Tracker's integration options, open the stove with the dedicated reserve and select the reserve it should join. Both reserves must use the same currency and season start month. The confirmation screen shows both balances and suggests their sum. Enter the actual bag count if it differs.
+- **Opening inventory and historical costs.** Previous entries and costs stay with their original stove. After the merge, the oldest remaining lots are consumed first. A lower confirmed count removes bags from the oldest lots. Extra bags enter the shared reserve with an unknown price. If the journal changes while the confirmation screen is open, review the updated balance before confirming.
+- **Upgrade and backups.** Existing installations keep their current reserve setup until a stove is linked. Home Assistant backups include the journals and reserve links. An individual JSON export contains the selected stove's journal.
+
 ## 1.1.0
 
 - Remove trailing zeros from bag counts and round displayed autonomy down to whole days.

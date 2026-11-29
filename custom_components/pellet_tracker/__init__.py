@@ -205,6 +205,8 @@ async def async_unload_entry(hass, entry):
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         ledger = hass.data[DOMAIN].get(entry.entry_id)
         if ledger:
+            if ledger.reserve:
+                ledger.reserve.ledgers.pop(entry.entry_id, None)
             ledger.notifier.closed = True
             if ledger.notifier.cancel_snooze:
                 ledger.notifier.cancel_snooze()
@@ -276,6 +278,11 @@ async def async_options_updated(hass, entry):
     await register_panel(hass, replace=True)
     ledger = hass.data[DOMAIN].get(entry.entry_id)
     if ledger:
+        if ledger.reserve and ledger.reserve.identity != (
+            entry.data.get("stock_source") or entry.entry_id
+        ):
+            await hass.config_entries.async_reload(entry.entry_id)
+            return
         title = entry.options.get("name", entry.title)
         if title != entry.title:
             hass.config_entries.async_update_entry(entry, title=title)

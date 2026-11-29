@@ -11,9 +11,16 @@
           "season_month": "Premier mois de la saison",
           "low_stock": "Seuil de stock faible (sacs)",
           "cleaning_bags": "Rappel nettoyage après (sacs)",
-          "language": "Langue du suivi"
+          "language": "Langue du suivi",
+          "stock_source": "Réserve de granulés"
+        },
+        "data_description": {
+          "stock_source": "Choisissez une réserve dédiée ou celle d’un poêle existant. Pour une réserve partagée, la devise et le début de saison du poêle choisi sont repris automatiquement. Les consommations et l’entretien restent propres à chaque poêle."
         }
       }
+    },
+    "abort": {
+      "stock_unavailable": "La réserve choisie est indisponible."
     }
   },
   "entity": {
@@ -129,12 +136,29 @@
           "language": "Langue du suivi",
           "show_sidebar": "Afficher Pellet Tracker dans la barre latérale",
           "stove_control_enabled": "Autoriser la commande depuis la carte",
-          "stove_control_entity": "Switch de commande du poêle"
+          "stove_control_entity": "Switch de commande du poêle",
+          "stock_source": "Réserve de granulés"
+        },
+        "data_description": {
+          "stock_source": "Pour regrouper deux réserves existantes, choisissez la réserve à rejoindre. Pellet Tracker vous demandera de confirmer le stock commun."
+        }
+      },
+      "confirm_stock": {
+        "title": "Confirmer le stock commun",
+        "description": "{source} : {source_stock} sacs. {target} : {target_stock} sacs. Total calculé : {combined_stock} sacs. Confirmez le nombre de sacs réellement disponibles dans la réserve commune. Les historiques restent associés à leurs poêles. Si le comptage diffère, les sacs en moins sont retirés des lots les plus anciens et les sacs en plus sont ajoutés à prix inconnu.",
+        "data": {
+          "opening_stock": "Stock commun de départ (sacs)"
         }
       }
     },
     "error": {
-      "invalid_settings": "Vérifie les paramètres et la destination de notification."
+      "invalid_settings": "Vérifie les paramètres et la destination de notification.",
+      "migration_quantity": "Saisissez une quantité positive ou nulle avec quatre décimales au maximum."
+    },
+    "abort": {
+      "migration_unavailable": "La réserve n’est plus disponible pour ce regroupement.",
+      "migration_units": "Les deux réserves doivent utiliser la même devise et le même mois de début de saison.",
+      "migration_changed": "Le stock a changé depuis l’ouverture du formulaire. Rouvrez les options pour vérifier le nouveau total."
     }
   },
   "selector": {
@@ -152,6 +176,11 @@
         "10": "Octobre",
         "11": "Novembre",
         "12": "Décembre"
+      }
+    },
+    "stock_source": {
+      "options": {
+        "dedicated": "Réserve dédiée à ce poêle"
       }
     }
   }
