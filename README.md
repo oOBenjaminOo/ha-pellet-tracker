@@ -10,7 +10,7 @@ Pellet Tracker is an original custom integration by [@oOBenjaminOo](https://gith
 It works with any pellet stove, including an unconnected stove. No cloud account,
 MQTT broker or manufacturer integration is required to track bags.
 
-**Current version: 1.2.0.** Included in the default HACS
+**Current version: 1.3.0.** Included in the default HACS
 catalog following the merge of [hacs/default#13692](https://github.com/hacs/default/pull/13692).
 This project is independent of Home Assistant and HACS.
 
