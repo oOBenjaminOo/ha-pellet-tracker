@@ -12,6 +12,7 @@ from .backup import prepare_backup
 from .const import DOMAIN
 from .model import calculate, validate
 from .reports import enrich_summary
+from .runtime import runtime_hours
 from .settings import merged_settings
 from .shared_stock import reserve_for, reserve_id
 from .stove import stove_status
@@ -62,6 +63,7 @@ class Ledger(DataUpdateCoordinator):
             self.reserve.identity if shared else self.entry.entry_id
         )
         summary["stove_status"] = stove_status(self.hass, self.settings)
+        summary["cleaning_hours_reading"] = runtime_hours(self.hass, self.settings)
         return enrich_summary(
             summary,
             [

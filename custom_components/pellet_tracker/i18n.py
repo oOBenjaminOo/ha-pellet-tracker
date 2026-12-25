@@ -38,6 +38,7 @@ ENGLISH = {
     "Notification de test du suivi des granulés.": "Pellet Tracker test notification.",
     "Le stock et l’entretien sont à jour.": "Stock and maintenance are up to date.",
     "Stock faible : {stock:g} sacs restants.": "Low stock: {stock:g} bags remaining.",
+    "Nettoyage à prévoir : {hours:g} h de fonctionnement (seuil : {threshold:g} h).": "Cleaning due: {hours:g} operating hours (threshold: {threshold:g} h).",
     "Nettoyage à prévoir : {bags:g} sacs{elapsed} depuis le dernier nettoyage.": "Cleaning due: {bags:g} bags{elapsed} since the last cleaning.",
     ", {days} jours": ", {days} days",
     "Autonomie estimée courte : {autonomy:g} jours.": "Low estimated autonomy: {autonomy:g} days.",

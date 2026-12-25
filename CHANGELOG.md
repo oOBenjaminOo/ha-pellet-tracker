@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an optional cleaning reminder based on the stove runtime counter, alongside the bag and day thresholds.
+
 ## 1.2.0
 
 - **Shared pellet stock.** When adding a stove, keep a dedicated reserve or select the reserve of an existing stove. Record each delivery once. Stock changes and estimated autonomy are shared, while each stove keeps its own consumption, FIFO consumption costs and maintenance history.

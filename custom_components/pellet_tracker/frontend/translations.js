@@ -1,5 +1,6 @@
 /* Authored interface messages only. Never translate journal or entity data. */
 export const ENGLISH = {
+  " h au compteur du poêle": " h on the stove counter",
   "Carte entièrement modifiable": "Fully editable card",
   "Ouvrir le suivi": "Open tracker",
   "Assistant de configuration": "Setup assistant",
@@ -184,8 +185,8 @@ export const ENGLISH = {
     "The alert triggers at or below this quantity.",
   "Nettoyage après (jours)": "Clean after (days)",
   "Enregistrer mes seuils": "Save my thresholds",
-  "Le premier seuil d’entretien atteint déclenche l’alerte. Le critère en jours exige au moins un sac utilisé depuis le dernier nettoyage. Une valeur à 0 désactive le critère ; les deux à 0 désactivent le rappel d’entretien. Les réapprovisionnements ne comptent pas comme sacs utilisés.":
-    "The first maintenance threshold reached triggers the alert. The day threshold requires at least one bag used since the last cleaning. Set a threshold to 0 to disable it; setting both to 0 disables the maintenance reminder. Restocking does not count as bags used.",
+  "Le premier seuil d’entretien atteint déclenche l’alerte. Le critère en jours exige au moins un sac utilisé depuis le dernier nettoyage. Une valeur à 0 désactive le critère ; le seuil horaire se règle dans les options de l’intégration. Les réapprovisionnements ne comptent pas comme sacs utilisés.":
+    "The first maintenance threshold reached triggers the alert. The day threshold requires at least one bag used since the last cleaning. Set a threshold to 0 to disable it; set the runtime threshold in the integration options. Restocking does not count as bags used.",
   "Dernière saisie : ": "Latest entry: ",
   "Annuler la dernière saisie": "Undo latest entry",
   " opération(s).": " operation(s).",
@@ -428,8 +429,8 @@ export const ENGLISH = {
   "Paramètres et notifications": "Settings and notifications",
   " · début de saison : 1er ": " · season starts: first of ",
   "Nom du poêle": "Stove name",
-  "Stock faible : stock inférieur ou égal au seuil. Nettoyage : seuil de sacs OU seuil de jours atteint, avec au moins un sac utilisé depuis le nettoyage. Un réapprovisionnement ne déclenche pas le compteur de nettoyage. Un seuil de jours à 0 le désactive.":
-    "Low stock: stock at or below the threshold. Cleaning: bag OR day threshold reached, with at least one bag used since cleaning. Restocking does not advance the cleaning counter. A day threshold of 0 disables it.",
+  "Stock faible : stock inférieur ou égal au seuil. Nettoyage : seuil de sacs OU seuil de jours atteint, avec au moins un sac utilisé depuis le nettoyage. Un réapprovisionnement ne déclenche pas le compteur de nettoyage. Le compteur horaire peut aussi déclencher le rappel. Configurez-le dans les options de l’intégration.":
+    "Low stock: stock at or below the threshold. Cleaning: bag OR day threshold reached, with at least one bag used since cleaning. Restocking does not advance the cleaning counter. The runtime counter can also trigger a reminder. Configure it in the integration options.",
   "Entité d’état du poêle": "Stove state entity",
   "Choisissez une entité qui indique la chauffe réelle. Pour une entité climate, l’attribut hvac_action peut fournir heating/idle s’il est exposé ; le mode heat ne signifie pas forcément que le poêle chauffe. Sans association, l’image reste sans flamme et l’état est « non renseigné ». Les états absents ou non reconnus restent inconnus.":
     "Choose an entity that indicates actual heating. For a climate entity, the hvac_action attribute may provide heating/idle if available; heat mode does not necessarily mean the stove is heating. Without an association, the image has no flame and the state is unconfigured. Missing or unrecognised states remain unknown.",

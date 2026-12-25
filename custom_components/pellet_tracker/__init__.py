@@ -28,6 +28,7 @@ from .const import DOMAIN, PLATFORMS, VERSION
 from .dashboard import mushroom_card
 from .ledger import Ledger
 from .notifications import Notifications
+from .runtime import runtime_hours
 from .services import async_register_services
 from .settings import merged_settings, notification_choices, validate_settings
 from .stove import stove_choices, stove_status
@@ -162,17 +163,39 @@ def bind_stove(hass, ledger):
     if getattr(ledger, "stove_unsub", None):
         ledger.stove_unsub()
     ledger.stove_unsub = None
-    source = ledger.settings.get("stove_entity")
-    if not source:
+    sources = {
+        source
+        for key in ("stove_entity", "cleaning_hours_entity")
+        if (source := ledger.settings.get(key))
+    }
+    if not sources:
         return
 
     @callback
     def changed(_event):
         status = stove_status(hass, ledger.settings)
-        if status != ledger.data.get("stove_status"):
-            ledger.async_set_updated_data({**ledger.data, "stove_status": status})
+        hours = runtime_hours(hass, ledger.settings)
+        previous = ledger.data.get("cleaning_hours_reading")
+        if status != ledger.data.get("stove_status") or hours != previous:
+            ledger.async_set_updated_data(
+                {
+                    **ledger.data,
+                    "stove_status": status,
+                    "cleaning_hours_reading": hours,
+                }
+            )
+        threshold = ledger.settings.get("cleaning_hours", 0)
+        if (
+            threshold
+            and ledger.notifier
+            and (
+                (hours is not None and hours >= threshold)
+                != (previous is not None and previous >= threshold)
+            )
+        ):
+            hass.async_create_task(ledger.notifier.async_check())
 
-    ledger.stove_unsub = async_track_state_change_event(hass, source, changed)
+    ledger.stove_unsub = async_track_state_change_event(hass, sorted(sources), changed)
 
 
 async def async_setup_entry(hass, entry):
@@ -376,7 +399,7 @@ async def ws_card_updates(hass, connection, msg):
         required = [e["entity_id"] for e in registered_entities(hass, ledger)]
         required += [
             ledger.settings.get(key)
-            for key in ("stove_entity", "stove_control_entity")
+            for key in ("stove_entity", "stove_control_entity", "cleaning_hours_entity")
             if ledger.settings.get(key)
         ]
         return connection.user.is_admin or all(

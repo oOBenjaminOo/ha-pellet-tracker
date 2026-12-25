@@ -110,6 +110,7 @@ class OptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             try:
                 user_input = dict(user_input)
+                user_input.setdefault("cleaning_hours_entity", "")
                 source = user_input.pop("stock_source", current_source)
                 changed_source = source != current_source
                 target = stock_entries.get(source)
@@ -190,6 +191,16 @@ class OptionsFlow(config_entries.OptionsFlow):
                     mode=selector.SelectSelectorMode.DROPDOWN,
                     translation_key="stock_source",
                 )
+            ),
+            vol.Optional(
+                "cleaning_hours_entity",
+                **(
+                    {"default": current["cleaning_hours_entity"]}
+                    if current["cleaning_hours_entity"]
+                    else {}
+                ),
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=["sensor", "input_number"])
             ),
             vol.Required("show_sidebar", default=current["show_sidebar"]): bool,
             vol.Required("name", default=current["name"]): str,

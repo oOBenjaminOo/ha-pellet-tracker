@@ -137,10 +137,13 @@
           "show_sidebar": "Show Pellet Tracker in the sidebar",
           "stove_control_enabled": "Allow stove control from the card",
           "stove_control_entity": "Stove control switch",
-          "stock_source": "Pellet reserve"
+          "stock_source": "Pellet reserve",
+          "cleaning_hours_entity": "Stove runtime counter",
+          "cleaning_hours": "Remind after (hours, 0 = disabled)"
         },
         "data_description": {
-          "stock_source": "Choose the reserve to join. When combining existing reserves, Pellet Tracker asks you to confirm the shared stock."
+          "stock_source": "Choose the reserve to join. When combining existing reserves, Pellet Tracker asks you to confirm the shared stock.",
+          "cleaning_hours_entity": "Choose a counter that resets during maintenance. Values without a unit are read as hours."
         }
       },
       "confirm_stock": {
