@@ -19,6 +19,8 @@ DEFAULTS = {
     "low_stock": 10,
     "cleaning_bags": 5,
     "cleaning_days": 7,
+    "cleaning_hours": 0,
+    "cleaning_hours_entity": "",
     "estimate_window": 30,
     "low_autonomy_days": 7,
     "notify_enabled": True,
@@ -31,6 +33,7 @@ RANGES = {
     "low_stock": (0, 10000),
     "cleaning_bags": (0, 10000),
     "cleaning_days": (0, 365),
+    "cleaning_hours": (0, 100000),
     "estimate_window": (7, 180),
     "low_autonomy_days": (0, 365),
     "repeat_days": (0, 365),
@@ -90,6 +93,14 @@ def validate_settings(raw: dict, current: dict, choices: dict) -> dict:
         r"[a-z_][a-z0-9_]*\.[a-z0-9_]+", settings["stove_entity"]
     ):
         raise ValueError("Invalid stove entity")
+    hours_entity = settings["cleaning_hours_entity"]
+    if not isinstance(hours_entity, str) or (
+        hours_entity
+        and not re.fullmatch(r"(sensor|input_number)\.[a-z0-9_]+", hours_entity)
+    ):
+        raise ValueError("Invalid runtime counter entity")
+    if settings["cleaning_hours"] and not hours_entity:
+        raise ValueError("Choose a runtime counter for the cleaning threshold")
     if len(settings["stove_attribute"]) > 80:
         raise ValueError("Invalid stove attribute")
     target = settings["stove_control_entity"]

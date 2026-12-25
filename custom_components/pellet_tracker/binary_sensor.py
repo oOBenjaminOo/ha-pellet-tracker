@@ -43,7 +43,13 @@ class PelletAlert(CoordinatorEntity, BinarySensorEntity):
             return {
                 "threshold_bags": settings["cleaning_bags"],
                 "threshold_days": settings["cleaning_days"],
-                "enabled": bool(settings["cleaning_bags"] or settings["cleaning_days"]),
+                "threshold_hours": settings.get("cleaning_hours", 0),
+                "operating_hours": self.coordinator.data.get("cleaning_hours_reading"),
+                "enabled": bool(
+                    settings["cleaning_bags"]
+                    or settings["cleaning_days"]
+                    or settings.get("cleaning_hours")
+                ),
                 "bags_since_clean": self.coordinator.data["bags_since_clean"],
                 "days_since_clean": self.coordinator.data["days_since_clean"],
                 "combination": "OR",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Add an optional cleaning reminder based on the stove's operating hours. The reminder triggers as soon as the counter reaches the threshold, including between bag entries.
+- In Home Assistant, go to **Settings → Devices & services → Pellet Tracker**, then select **Configure** for the stove. Under **Stove runtime counter**, select a numeric entity that measures operating time since maintenance, such as a counter reset during servicing. Set **Remind after (hours, 0 = disabled)** to the desired threshold and save.
+- Pellet Tracker accepts counters in hours, minutes, seconds or days. Unitless values are interpreted as hours. Resetting the counter below the threshold clears the hours criterion and rearms it for the next cycle. Bag and day thresholds can also trigger a reminder. Set the hours threshold to 0 to disable the hours criterion.
+
 ## 1.2.0
 
 - **Shared pellet stock.** When adding a stove, keep a dedicated reserve or select the reserve of an existing stove. Record each delivery once. Stock changes and estimated autonomy are shared, while each stove keeps its own consumption, FIFO consumption costs and maintenance history.

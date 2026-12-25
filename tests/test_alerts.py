@@ -244,3 +244,49 @@ class AlertTests(unittest.TestCase):
                 self.assertRaises((ValueError, TypeError)),
             ):
                 settings.validate_settings(payload, current, {"": "Local"})
+
+
+class RuntimeCleaningTests(unittest.TestCase):
+    def test_numeric_counter_threshold_reset_and_unavailable(self):
+        from types import SimpleNamespace
+
+        runtime = load("runtime")
+        config = {
+            **settings.DEFAULTS,
+            "cleaning_hours_entity": "sensor.stove_runtime",
+            "cleaning_hours": 800,
+        }
+        state = SimpleNamespace(
+            state="47999", attributes={"unit_of_measurement": "min"}
+        )
+        hass = SimpleNamespace(states={"sensor.stove_runtime": state})
+        summary = {
+            "stock": 20,
+            "bags_since_clean": 0,
+            "days_since_clean": None,
+            "autonomy_days": None,
+        }
+        for reading, due in (
+            ("47999", False),
+            ("48000", True),
+            ("0", False),
+            ("unavailable", False),
+            ("nan", False),
+        ):
+            with self.subTest(reading=reading):
+                state.state = reading
+                summary["cleaning_hours_reading"] = runtime.runtime_hours(hass, config)
+                self.assertEqual(
+                    "cleaning_due" in alerts.active_alerts(summary, config), due
+                )
+
+        summary.update(bags_since_clean=5, cleaning_hours_reading=0)
+        self.assertIn("cleaning_due", alerts.active_alerts(summary, config))
+
+    def test_enabled_threshold_requires_a_counter(self):
+        with self.assertRaisesRegex(ValueError, "Choose a runtime counter"):
+            settings.validate_settings(
+                {"cleaning_hours": 800},
+                {**settings.DEFAULTS, "name": "Stove"},
+                {"": "Local"},
+            )
